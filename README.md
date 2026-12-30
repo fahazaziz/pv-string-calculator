@@ -16,5 +16,5 @@ Kalkulator web interaktif untuk perencanaan **String Configuration** dan pembuat
   - Ekspor **CSV** dan **Copy TSV** untuk langsung di-paste ke Excel / AutoCAD.
 - **Database Bawaan & Import CSV/Excel**:
   - **25 Modul PV**: AIKO Comet 2U (640–670W), ZNShine ZXM7-SH144 (530–555W), Jinko Tiger Neo (710–735W), Trina Vertex N (715–740W).
-  - **48 Model Inverter**: Huawei SUN2000 (L1, M0, M1, M2, M2 HC, M3, M5, 150K-MG0, 185KTL-H1, 215KTL-H0, 330KTL-H1) & Sungrow (SG36/40/50CX-P2, SG125CX-P2, SG150CX, SG350HX-20).
+  - **58 Model Inverter**: Huawei SUN2000 (L1, M0, M1, M2, M2 HC, M3, M5, 150K-MG0, 185KTL-H1, 215KTL-H0, 330KTL-H1), Sungrow (SG36/40/50CX-P2, SG125CX-P2, SG150CX, SG350HX-20), & Hopewind HSNV Series (36K, 40K, 50K, 60K, 70K, 75K, 100K, 110K, 125K, 150K-G01).
   - Mendukung upload CSV atau copy-paste langsung dari Excel untuk menambah/mengganti database.
