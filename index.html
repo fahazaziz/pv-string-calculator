@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PV String Configuration Calculator & Connection BOS Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --code-foreground: #0f172a;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --link: #2563eb;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --chart-1: #ea580c;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+    html.dark {
+      --background: #0f172a;
+      --content: #1e293b;
+      --card: #1e293b;
+      --sidebar: #162032;
+      --border: #334155;
+      --card-border: #334155;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --code-foreground: #e2e8f0;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #334155;
+      --secondary-foreground: #f1f5f9;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #fb923c;
+    }
+    /* Modern Web Guidance: Accessible tabs underline & horizontal scroll without wrapping */
+    .tablist-scroll {
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .tablist-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      white-space: nowrap;
+      padding: 0.65rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    [role="tab"]:hover {
+      color: var(--foreground);
+    }
+    [role="tab"]:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      border-radius: 4px;
+    }
+    [role="tab"][aria-selected="true"] {
+      color: var(--primary);
+    }
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--primary);
+    }
+
+    /* Responsive table wrapper */
+    .table-wrapper {
+      overflow-x: auto;
+      max-inline-size: 100%;
+    }
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* BOS Engineering Table styling matching reference clarity */
+    .bos-table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bos-table th,
+    .bos-table td {
+      border: 1px solid var(--border);
+      padding: 3px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .bos-table thead th {
+      background-color: var(--sidebar);
+      color: var(--foreground);
+      font-weight: 600;
+    }
+    .bos-mppt-odd {
+      background-color: color-mix(in srgb, var(--chart-1) 9%, transparent);
+    }
+    .bos-mppt-even {
+      background-color: transparent;
+    }
+    .bos-input {
+      width: 100%;
+      min-width: 44px;
+      text-align: center;
+      background: transparent;
+      color: var(--foreground);
+      border: 1px solid transparent;
+      border-radius: 3px;
+      padding: 2px 3px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bos-input:hover,
+    .bos-input:focus {
+      background: var(--background);
+      border-color: var(--primary);
+      outline: none;
+    }
+    .bos-summary-label {
+      text-align: left !important;
+      font-weight: 600;
+      background-color: color-mix(in srgb, var(--warning) 18%, transparent);
+    }
+    .status-pass {
+      color: var(--success);
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+    }
+    .status-warn {
+      color: var(--warning);
+      background-color: color-mix(in srgb, var(--warning) 15%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+    }
+    .status-fail {
+      color: var(--error);
+      background-color: color-mix(in srgb, var(--error) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--error) 40%, transparent);
+    }
+    .input-field {
+      background-color: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.875rem;
+      width: 100%;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
+          Kalkulator String Configuration &amp; Connection BOS
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Perhitungan &amp; validasi string PV sesuai standar IEC 62548, spesifikasi Inverter &amp; Modul PV, serta generator tabel BOS.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="dbCountBadge" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">
+          8 PV · 19 Inverter
+        </span>
+        <button type="button" id="btnLoadDemoBos" class="px-3 py-1.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 font-medium cursor-pointer">
+          Muat Contoh BOS-1
+        </button>
+        <button type="button" id="btnToggleTheme" class="px-2.5 py-1.5 rounded-md bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 font-medium cursor-pointer" title="Ganti Tema Terang/Gelap">
+          🌙 Dark
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs">
+      <div role="tablist" aria-label="Bagian Kalkulator String PV" class="tablist-scroll">
+        <button type="button" role="tab" id="tab-sizing" aria-selected="true" tabindex="0">
+          1. String Sizing &amp; Validasi
+        </button>
+        <button type="button" role="tab" id="tab-bos" aria-selected="false" tabindex="-1">
+          2. Connection BOS Builder
+        </button>
+        <button type="button" role="tab" id="tab-db" aria-selected="false" tabindex="-1">
+          3. Database PV &amp; Inverter (Import)
+        </button>
+      </div>
+
+      <!-- TAB 1: STRING SIZING & VALIDASI -->
+      <div role="tabpanel" id="panel-sizing" aria-labelledby="tab-sizing">
+        <div class="pt-4 space-y-4">
+          <!-- Selection & Environmental Parameters -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Equipment Selector -->
+            <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold">Pemilihan Peralatan</h2>
+                <button type="button" id="btnGotoDb" class="text-xs text-[var(--link)] hover:underline cursor-pointer bg-transparent border-0 p-0">
+                  + Import / Edit Database
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="selectPv" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Modul PV</label>
+                  <select id="selectPv" class="input-field"></select>
+                </div>
+                <div>
+                  <label for="selectInv" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Model Inverter</label>
+                  <select id="selectInv" class="input-field"></select>
+                </div>
+              </div>
+              <!-- Quick Specs Strip -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div id="pvSpecSummary" class="text-xs bg-[var(--background)] border border-[var(--border)] rounded-md p-2.5 space-y-1 font-mono"></div>
+                <div id="invSpecSummary" class="text-xs bg-[var(--background)] border border-[var(--border)] rounded-md p-2.5 space-y-1 font-mono"></div>
+              </div>
+            </section>
+
+            <!-- Site & Standard Parameters -->
+            <section class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+              <h2 class="text-sm font-semibold">Parameter Lokasi &amp; Standar Desain</h2>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="inputTmin" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Suhu Min Ambient (°C)</label>
+                  <input id="inputTmin" type="number" step="1" value="15" class="input-field font-mono" />
+                </div>
+                <div>
+                  <label for="inputTmax" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Suhu Maks Sel PV (°C)</label>
+                  <input id="inputTmax" type="number" step="1" value="70" class="input-field font-mono" />
+                </div>
+                <div>
+                  <label for="inputDcAcMin" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">DC/AC Ratio Min</label>
+                  <input id="inputDcAcMin" type="number" step="0.05" value="1.00" class="input-field font-mono" />
+                </div>
+                <div>
+                  <label for="inputDcAcMax" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">DC/AC Ratio Maks</label>
+                  <input id="inputDcAcMax" type="number" step="0.05" value="1.35" class="input-field font-mono" />
+                </div>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Tipikal Indonesia: T<sub>min</sub> = 15°C (dataran tinggi: 5–10°C), T<sub>maks sel</sub> = 65–70°C (rooftop). Koefisien suhu Voc/Vmp diambil dari spesifikasi PV (STC 25°C).
+              </p>
+            </section>
+          </div>
+
+          <!-- Recommended String Limits Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="sizingKpiGrid"></div>
+
+          <!-- Interactive Voltage Window & Simulator -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold">Simulasi Panjang String &amp; Jendela Tegangan MPPT</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Geser jumlah modul per string untuk memeriksa tegangan dingin (Voc), tegangan panas (Vmp), dan titik nominal.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <label for="simModulesPerString" class="text-xs font-medium text-[var(--muted-foreground)] whitespace-nowrap">Modul / String:</label>
+                <input id="simModulesPerString" type="range" min="1" max="30" value="18" class="accent-[var(--primary)] w-32 sm:w-40" />
+                <input id="simModulesNum" type="number" min="1" max="50" value="18" class="input-field font-mono text-center !w-16" />
+              </div>
+            </div>
+
+            <!-- Visual Voltage Bar -->
+            <div id="voltageWindowViz" class="space-y-2"></div>
+
+            <!-- Validation Checklist -->
+            <div id="voltageValidationList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+          </section>
+
+          <!-- Current per MPPT Analysis Table -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+            <h2 class="text-sm font-semibold">Analisa Arus Paralel per MPPT (Imp &amp; Isc)</h2>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabel Analisa Arus per MPPT">
+              <table class="w-full text-xs border-collapse font-mono">
+                <thead>
+                  <tr class="bg-[var(--sidebar)] border-b border-[var(--border)] text-left">
+                    <th class="p-2 font-semibold">String / MPPT</th>
+                    <th class="p-2 font-semibold">Imp Total (A)</th>
+                    <th class="p-2 font-semibold">Max Arus / MPPT (A)</th>
+                    <th class="p-2 font-semibold">Status Imp (Clipping)</th>
+                    <th class="p-2 font-semibold">Isc Total (A)</th>
+                    <th class="p-2 font-semibold">Max Isc / MPPT (A)</th>
+                    <th class="p-2 font-semibold">Status Isc (Safety)</th>
+                  </tr>
+                </thead>
+                <tbody id="mpptCurrentTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 2: CONNECTION BOS BUILDER -->
+      <div role="tabpanel" id="panel-bos" aria-labelledby="tab-bos" hidden="until-found">
+        <div class="pt-4 space-y-4">
+          <!-- BOS Toolbar & Auto-Generator -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
+                <div>
+                  <label for="bosTitleInput" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Judul BOS</label>
+                  <input id="bosTitleInput" type="text" value="Connection BOS - 1" class="input-field" />
+                </div>
+                <div>
+                  <label for="bosInvCount" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Jumlah Inverter</label>
+                  <input id="bosInvCount" type="number" min="1" max="20" value="3" class="input-field font-mono" />
+                </div>
+                <div>
+                  <label for="bosAutoTotalPv" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Target Total Modul PV</label>
+                  <input id="bosAutoTotalPv" type="number" min="1" max="50000" value="1004" class="input-field font-mono" />
+                </div>
+                <div>
+                  <label for="bosAutoOrientation" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Orientasi Default</label>
+                  <input id="bosAutoOrientation" type="text" value="1" class="input-field font-mono" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnAutoDistribute" class="px-3.5 py-2 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer border-0">
+                  Auto-Distribute String
+                </button>
+                <button type="button" id="btnClearBos" class="px-3 py-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                  Kosongkan
+                </button>
+                <button type="button" id="btnCopyTsv" class="px-3 py-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                  Copy TSV (Excel)
+                </button>
+                <button type="button" id="btnExportCsv" class="px-3 py-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <!-- Grand Summary Strip -->
+            <div id="bosGrandSummary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-[var(--border)]"></div>
+          </section>
+
+          <!-- Validation Alerts for BOS -->
+          <div id="bosAuditBanner" class="hidden rounded-lg p-3 text-xs space-y-1"></div>
+
+          <!-- Side-by-side Connection BOS Inverter Tables -->
+          <section class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 id="bosDisplayTitle" class="text-base font-bold underline decoration-[var(--primary)] underline-offset-4">Connection BOS - 1</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Klik sel <strong>No. of PV</strong> atau <strong>Orientation</strong> untuk edit manual · Kosongkan jika input tidak dipakai</span>
+            </div>
+            <div id="bosTablesContainer" class="flex gap-4 overflow-x-auto pb-3 items-start"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 3: DATABASE PV & INVERTER -->
+      <div role="tabpanel" id="panel-db" aria-labelledby="tab-db" hidden="until-found">
+        <div class="pt-4 space-y-5">
+          <!-- Import Box -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Import PV -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold">Import Database Modul PV (CSV / Paste Excel)</h2>
+                <label class="text-xs px-2.5 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer hover:opacity-90">
+                  Upload CSV
+                  <input type="file" id="fileImportPv" accept=".csv,.tsv,.txt" class="hidden" />
+                </label>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Format kolom mengikuti contoh Anda: <code class="text-[var(--code-foreground)]">Jenis PV, Pmax (W), Voc (V), Vmp (V), Isc (A), Imp (A), Efficiency (%), Temp Coefficient, P (mm), L (mm), T (mm), W (kg)</code>. Copy-paste langsung dari Excel (dipisah Tab) atau CSV.
+              </p>
+              <textarea id="pastePvInput" rows="4" placeholder="Paste baris tabel PV dari Excel atau CSV di sini..." class="input-field font-mono text-xs"></textarea>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnImportPvAppend" class="px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer border-0">
+                  Tambah ke Database PV
+                </button>
+                <button type="button" id="btnImportPvReplace" class="px-3 py-1.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium cursor-pointer">
+                  Ganti Semua PV
+                </button>
+                <span id="pvImportMsg" class="text-xs text-[var(--muted-foreground)]"></span>
+              </div>
+            </section>
+
+            <!-- Import Inverter -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold">Import Database Inverter (CSV / Paste Excel)</h2>
+                <label class="text-xs px-2.5 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer hover:opacity-90">
+                  Upload CSV
+                  <input type="file" id="fileImportInv" accept=".csv,.tsv,.txt" class="hidden" />
+                </label>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Format kolom: <code class="text-[var(--code-foreground)]">Model Inverter, Fasa, Tegangan AC (V), Rated AC Power (kW), Max AC Apparent (kVA), Max DC Voltage (V), Start-up Voltage (V), MPPT Min (V), MPPT Max (V), Nominal DC (V), Jumlah MPPT, Max String / MPPT, Total Max Input String, Max Arus / MPPT (A), Max Isc / MPPT (A), Max Efisiensi (%)</code>.
+              </p>
+              <textarea id="pasteInvInput" rows="4" placeholder="Paste baris tabel Inverter dari Excel atau CSV di sini..." class="input-field font-mono text-xs"></textarea>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnImportInvAppend" class="px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer border-0">
+                  Tambah ke Database Inverter
+                </button>
+                <button type="button" id="btnImportInvReplace" class="px-3 py-1.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium cursor-pointer">
+                  Ganti Semua Inverter
+                </button>
+                <span id="invImportMsg" class="text-xs text-[var(--muted-foreground)]"></span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Active PV Table -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold">Daftar Modul PV Aktif (<span id="pvTableCount">0</span>)</h3>
+              <button type="button" id="btnResetDb" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline bg-transparent border-0 cursor-pointer">
+                Reset ke Data Contoh
+              </button>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Database Modul PV">
+              <table class="w-full text-xs border-collapse font-mono whitespace-nowrap">
+                <thead>
+                  <tr class="bg-[var(--sidebar)] border-b border-[var(--border)] text-left">
+                    <th class="p-2">Jenis PV</th>
+                    <th class="p-2 text-right">Pmax (W)</th>
+                    <th class="p-2 text-right">Voc (V)</th>
+                    <th class="p-2 text-right">Vmp (V)</th>
+                    <th class="p-2 text-right">Isc (A)</th>
+                    <th class="p-2 text-right">Imp (A)</th>
+                    <th class="p-2 text-right">Eff (%)</th>
+                    <th class="p-2 text-right">Temp Coeff</th>
+                    <th class="p-2 text-right">Dimensi (mm)</th>
+                    <th class="p-2 text-right">W (kg)</th>
+                    <th class="p-2 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="pvDbTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Active Inverter Table -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-2">
+            <h3 class="text-sm font-semibold">Daftar Inverter Aktif (<span id="invTableCount">0</span>)</h3>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Database Inverter">
+              <table class="w-full text-xs border-collapse font-mono whitespace-nowrap">
+                <thead>
+                  <tr class="bg-[var(--sidebar)] border-b border-[var(--border)] text-left">
+                    <th class="p-2">Model Inverter</th>
+                    <th class="p-2">Fasa</th>
+                    <th class="p-2 text-right">AC (kW)</th>
+                    <th class="p-2 text-right">Max DC (V)</th>
+                    <th class="p-2 text-right">Start (V)</th>
+                    <th class="p-2 text-right">MPPT (V)</th>
+                    <th class="p-2 text-right">Nom DC</th>
+                    <th class="p-2 text-right">MPPT</th>
+                    <th class="p-2 text-right">Str/MPPT</th>
+                    <th class="p-2 text-right">Max I (A)</th>
+                    <th class="p-2 text-right">Max Isc (A)</th>
+                    <th class="p-2 text-right">Eff (%)</th>
+                    <th class="p-2 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="invDbTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-4 right-4 px-3.5 py-2 rounded-md bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT SAMPLE DATA (Exact from User's Image 1 + Image 2 Inverter)
+    // =========================================================================
+    const DEFAULT_PV_DB = [
+      // AIKO Comet 2U (AIKO-G-MCH72Mw) 640-670W
+      { name: "AIKO-G640-MCH72Mw", pmax: 640, voc: 54.20, vmp: 44.90, isc: 15.00, imp: 14.26, eff: 23.7, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      { name: "AIKO-G645-MCH72Mw", pmax: 645, voc: 54.30, vmp: 45.00, isc: 15.06, imp: 14.34, eff: 23.9, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      { name: "AIKO-G650-MCH72Mw", pmax: 650, voc: 54.40, vmp: 45.10, isc: 15.12, imp: 14.42, eff: 24.1, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      { name: "AIKO-G655-MCH72Mw", pmax: 655, voc: 54.50, vmp: 45.20, isc: 15.18, imp: 14.50, eff: 24.2, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      { name: "AIKO-G660-MCH72Mw", pmax: 660, voc: 54.60, vmp: 45.30, isc: 15.24, imp: 14.57, eff: 24.4, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      { name: "AIKO-G665-MCH72Mw", pmax: 665, voc: 54.70, vmp: 45.40, isc: 15.30, imp: 14.65, eff: 24.6, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      { name: "AIKO-G670-MCH72Mw", pmax: 670, voc: 54.80, vmp: 45.50, isc: 15.36, imp: 14.73, eff: 24.8, tempCoeff: -0.22, p: 2382, l: 1134, t: 30, w: 27.1 },
+      // ZNShine Solar (ZXM7-SH144) 530-555W
+      { name: "ZNShine ZXM7-SH144-530", pmax: 530, voc: 49.30, vmp: 41.00, isc: 13.66, imp: 12.94, eff: 20.51, tempCoeff: -0.29, p: 2279, l: 1134, t: 35, w: 28.0 },
+      { name: "ZNShine ZXM7-SH144-535", pmax: 535, voc: 49.50, vmp: 41.20, isc: 13.72, imp: 13.00, eff: 20.70, tempCoeff: -0.29, p: 2279, l: 1134, t: 35, w: 28.0 },
+      { name: "ZNShine ZXM7-SH144-540", pmax: 540, voc: 49.70, vmp: 41.40, isc: 13.78, imp: 13.05, eff: 20.89, tempCoeff: -0.29, p: 2279, l: 1134, t: 35, w: 28.0 },
+      { name: "ZNShine ZXM7-SH144-545", pmax: 545, voc: 49.90, vmp: 41.60, isc: 13.84, imp: 13.11, eff: 21.09, tempCoeff: -0.29, p: 2279, l: 1134, t: 35, w: 28.0 },
+      { name: "ZNShine ZXM7-SH144-550", pmax: 550, voc: 50.10, vmp: 41.80, isc: 13.90, imp: 13.16, eff: 21.28, tempCoeff: -0.29, p: 2279, l: 1134, t: 35, w: 28.0 },
+      { name: "ZNShine ZXM7-SH144-555", pmax: 555, voc: 50.30, vmp: 42.00, isc: 13.96, imp: 13.22, eff: 21.48, tempCoeff: -0.29, p: 2279, l: 1134, t: 35, w: 28.0 },
+      // Jinko Solar Tiger Neo (JKM710-735N-66HL5-BDV) 710-735W Bifacial STC
+      { name: "Jinko JKM710N-66HL5-BDV", pmax: 710, voc: 48.73, vmp: 40.65, isc: 18.53, imp: 17.47, eff: 22.86, tempCoeff: -0.25, p: 2384, l: 1303, t: 33, w: 37.5 },
+      { name: "Jinko JKM715N-66HL5-BDV", pmax: 715, voc: 48.88, vmp: 40.77, isc: 18.60, imp: 17.54, eff: 23.02, tempCoeff: -0.25, p: 2384, l: 1303, t: 33, w: 37.5 },
+      { name: "Jinko JKM720N-66HL5-BDV", pmax: 720, voc: 49.04, vmp: 40.89, isc: 18.67, imp: 17.61, eff: 23.18, tempCoeff: -0.25, p: 2384, l: 1303, t: 33, w: 37.5 },
+      { name: "Jinko JKM725N-66HL5-BDV", pmax: 725, voc: 49.20, vmp: 41.00, isc: 18.74, imp: 17.69, eff: 23.34, tempCoeff: -0.25, p: 2384, l: 1303, t: 33, w: 37.5 },
+      { name: "Jinko JKM730N-66HL5-BDV", pmax: 730, voc: 49.36, vmp: 41.11, isc: 18.81, imp: 17.76, eff: 23.50, tempCoeff: -0.25, p: 2384, l: 1303, t: 33, w: 37.5 },
+      { name: "Jinko JKM735N-66HL5-BDV", pmax: 735, voc: 49.52, vmp: 41.23, isc: 18.88, imp: 17.83, eff: 23.66, tempCoeff: -0.25, p: 2384, l: 1303, t: 33, w: 37.5 },
+      // Trina Solar Vertex N (TSM-NEG21C.20) 715-740W Bifacial STC
+      { name: "Trina TSM-715NEG21C.20", pmax: 715, voc: 49.20, vmp: 41.10, isc: 18.44, imp: 17.40, eff: 23.0, tempCoeff: -0.24, p: 2384, l: 1303, t: 33, w: 38.3 },
+      { name: "Trina TSM-720NEG21C.20", pmax: 720, voc: 49.40, vmp: 41.30, isc: 18.49, imp: 17.44, eff: 23.2, tempCoeff: -0.24, p: 2384, l: 1303, t: 33, w: 38.3 },
+      { name: "Trina TSM-725NEG21C.20", pmax: 725, voc: 49.60, vmp: 41.50, isc: 18.54, imp: 17.47, eff: 23.3, tempCoeff: -0.24, p: 2384, l: 1303, t: 33, w: 38.3 },
+      { name: "Trina TSM-730NEG21C.20", pmax: 730, voc: 49.90, vmp: 41.70, isc: 18.58, imp: 17.51, eff: 23.5, tempCoeff: -0.24, p: 2384, l: 1303, t: 33, w: 38.3 },
+      { name: "Trina TSM-735NEG21C.20", pmax: 735, voc: 50.10, vmp: 41.90, isc: 18.62, imp: 17.55, eff: 23.7, tempCoeff: -0.24, p: 2384, l: 1303, t: 33, w: 38.3 },
+      { name: "Trina TSM-740NEG21C.20", pmax: 740, voc: 50.30, vmp: 42.10, isc: 18.66, imp: 17.58, eff: 23.8, tempCoeff: -0.24, p: 2384, l: 1303, t: 33, w: 38.3 }
+    ];
+
+    const DEFAULT_INV_DB = [
+      // Utility & C&I High-Power (Featured first for BOS)
+      { model: "Huawei SUN2000-150K-MG0", phase: "3 Fasa", vac: 400, acPower: 150.0, maxKva: 165.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 7, maxStrPerMppt: 3, totalMaxStr: 21, maxImpMppt: 48.0, maxIscMppt: 66.0, eff: 98.80 },
+      { model: "Sungrow SG150CX", phase: "3 Fasa", vac: 400, acPower: 150.0, maxKva: 165.0, maxDcV: 1100, startupV: 200, mpptMin: 180, mpptMax: 1000, nomDcV: 600, mpptCount: 7, maxStrPerMppt: 3, totalMaxStr: 21, maxImpMppt: 48.0, maxIscMppt: 66.0, eff: 98.80 },
+      { model: "Sungrow SG125CX-P2", phase: "3 Fasa", vac: 400, acPower: 125.0, maxKva: 125.0, maxDcV: 1100, startupV: 200, mpptMin: 180, mpptMax: 1000, nomDcV: 600, mpptCount: 12, maxStrPerMppt: 2, totalMaxStr: 24, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.50 },
+      { model: "Sungrow SG350HX-20", phase: "3 Fasa", vac: 800, acPower: 320.0, maxKva: 352.0, maxDcV: 1500, startupV: 550, mpptMin: 500, mpptMax: 1500, nomDcV: 1080, mpptCount: 6, maxStrPerMppt: 5, totalMaxStr: 30, maxImpMppt: 75.0, maxIscMppt: 125.0, eff: 99.02 },
+      { model: "Sungrow SG36CX-P2", phase: "3 Fasa", vac: 400, acPower: 36.0, maxKva: 40.0, maxDcV: 1100, startupV: 200, mpptMin: 160, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.50 },
+      { model: "Sungrow SG40CX-P2", phase: "3 Fasa", vac: 400, acPower: 40.0, maxKva: 44.0, maxDcV: 1100, startupV: 200, mpptMin: 160, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.50 },
+      { model: "Sungrow SG50CX-P2", phase: "3 Fasa", vac: 400, acPower: 50.0, maxKva: 55.0, maxDcV: 1100, startupV: 200, mpptMin: 160, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.50 },
+      // Huawei SUN2000 Residential 1-Phase L1
+      { model: "Huawei SUN2000-2KTL-L1", phase: "1 Fasa", vac: 230, acPower: 2.0, maxKva: 2.2, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.20 },
+      { model: "Huawei SUN2000-3KTL-L1", phase: "1 Fasa", vac: 230, acPower: 3.0, maxKva: 3.3, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.30 },
+      { model: "Huawei SUN2000-3.68KTL-L1", phase: "1 Fasa", vac: 230, acPower: 3.68, maxKva: 3.68, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.40 },
+      { model: "Huawei SUN2000-4KTL-L1", phase: "1 Fasa", vac: 230, acPower: 4.0, maxKva: 4.4, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.40 },
+      { model: "Huawei SUN2000-4.6KTL-L1", phase: "1 Fasa", vac: 230, acPower: 4.6, maxKva: 5.0, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.40 },
+      { model: "Huawei SUN2000-5KTL-L1", phase: "1 Fasa", vac: 230, acPower: 5.0, maxKva: 5.5, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.40 },
+      { model: "Huawei SUN2000-6KTL-L1", phase: "1 Fasa", vac: 230, acPower: 6.0, maxKva: 6.0, maxDcV: 600, startupV: 100, mpptMin: 90, mpptMax: 560, nomDcV: 360, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 12.5, maxIscMppt: 18.0, eff: 98.40 },
+      // Huawei SUN2000 3-Phase M1 (3-10 kW)
+      { model: "Huawei SUN2000-3KTL-M1", phase: "3 Fasa", vac: 400, acPower: 3.0, maxKva: 3.3, maxDcV: 1100, startupV: 200, mpptMin: 140, mpptMax: 980, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 11.0, maxIscMppt: 15.0, eff: 98.20 },
+      { model: "Huawei SUN2000-4KTL-M1", phase: "3 Fasa", vac: 400, acPower: 4.0, maxKva: 4.4, maxDcV: 1100, startupV: 200, mpptMin: 140, mpptMax: 980, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 11.0, maxIscMppt: 15.0, eff: 98.30 },
+      { model: "Huawei SUN2000-5KTL-M1", phase: "3 Fasa", vac: 400, acPower: 5.0, maxKva: 5.5, maxDcV: 1100, startupV: 200, mpptMin: 140, mpptMax: 980, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 11.0, maxIscMppt: 15.0, eff: 98.40 },
+      { model: "Huawei SUN2000-6KTL-M1", phase: "3 Fasa", vac: 400, acPower: 6.0, maxKva: 6.6, maxDcV: 1100, startupV: 200, mpptMin: 140, mpptMax: 980, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 11.0, maxIscMppt: 15.0, eff: 98.60 },
+      { model: "Huawei SUN2000-8KTL-M1", phase: "3 Fasa", vac: 400, acPower: 8.0, maxKva: 8.8, maxDcV: 1100, startupV: 200, mpptMin: 140, mpptMax: 980, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 11.0, maxIscMppt: 15.0, eff: 98.60 },
+      { model: "Huawei SUN2000-10KTL-M1", phase: "3 Fasa", vac: 400, acPower: 10.0, maxKva: 11.0, maxDcV: 1100, startupV: 200, mpptMin: 140, mpptMax: 980, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 1, totalMaxStr: 2, maxImpMppt: 11.0, maxIscMppt: 15.0, eff: 98.60 },
+      // Huawei SUN2000 3-Phase M2 High Current (8-20 kW)
+      { model: "Huawei SUN2000-8KTL-M2 (HC)", phase: "3 Fasa", vac: 400, acPower: 8.0, maxKva: 8.8, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 27.0, maxIscMppt: 39.0, eff: 98.50 },
+      { model: "Huawei SUN2000-10KTL-M2 (HC)", phase: "3 Fasa", vac: 400, acPower: 10.0, maxKva: 11.0, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 27.0, maxIscMppt: 39.0, eff: 98.50 },
+      { model: "Huawei SUN2000-12KTL-M2 (HC)", phase: "3 Fasa", vac: 400, acPower: 12.0, maxKva: 13.2, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 27.0, maxIscMppt: 39.0, eff: 98.50 },
+      { model: "Huawei SUN2000-15KTL-M2 (HC)", phase: "3 Fasa", vac: 400, acPower: 15.0, maxKva: 16.5, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 27.0, maxIscMppt: 39.0, eff: 98.65 },
+      { model: "Huawei SUN2000-17KTL-M2 (HC)", phase: "3 Fasa", vac: 400, acPower: 17.0, maxKva: 18.7, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 27.0, maxIscMppt: 39.0, eff: 98.65 },
+      { model: "Huawei SUN2000-20KTL-M2 (HC)", phase: "3 Fasa", vac: 400, acPower: 20.0, maxKva: 22.0, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 27.0, maxIscMppt: 39.0, eff: 98.65 },
+      // Huawei SUN2000 3-Phase M0 & M2 Standard (12-20 kW, 22A/30A)
+      { model: "Huawei SUN2000-12KTL-M0", phase: "3 Fasa", vac: 400, acPower: 12.0, maxKva: 13.2, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.50 },
+      { model: "Huawei SUN2000-15KTL-M0", phase: "3 Fasa", vac: 400, acPower: 15.0, maxKva: 16.5, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.65 },
+      { model: "Huawei SUN2000-17KTL-M0", phase: "3 Fasa", vac: 400, acPower: 17.0, maxKva: 18.7, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.65 },
+      { model: "Huawei SUN2000-20KTL-M0", phase: "3 Fasa", vac: 400, acPower: 20.0, maxKva: 22.0, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.65 },
+      { model: "Huawei SUN2000-12KTL-M2", phase: "3 Fasa", vac: 400, acPower: 12.0, maxKva: 13.2, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.50 },
+      { model: "Huawei SUN2000-15KTL-M2", phase: "3 Fasa", vac: 400, acPower: 15.0, maxKva: 16.5, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.65 },
+      { model: "Huawei SUN2000-17KTL-M2", phase: "3 Fasa", vac: 400, acPower: 17.0, maxKva: 18.7, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.65 },
+      { model: "Huawei SUN2000-20KTL-M2", phase: "3 Fasa", vac: 400, acPower: 20.0, maxKva: 22.0, maxDcV: 1080, startupV: 200, mpptMin: 160, mpptMax: 950, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.65 },
+      // Huawei SUN2000 3-Phase M5 (12-25 kW, 30A/40A)
+      { model: "Huawei SUN2000-12KTL-M5", phase: "3 Fasa", vac: 400, acPower: 12.0, maxKva: 13.2, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.40 },
+      { model: "Huawei SUN2000-15KTL-M5", phase: "3 Fasa", vac: 400, acPower: 15.0, maxKva: 16.5, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.40 },
+      { model: "Huawei SUN2000-17KTL-M5", phase: "3 Fasa", vac: 400, acPower: 17.0, maxKva: 18.7, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.40 },
+      { model: "Huawei SUN2000-20KTL-M5", phase: "3 Fasa", vac: 400, acPower: 20.0, maxKva: 22.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.40 },
+      { model: "Huawei SUN2000-25KTL-M5", phase: "3 Fasa", vac: 400, acPower: 25.0, maxKva: 27.5, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 2, maxStrPerMppt: 2, totalMaxStr: 4, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.40 },
+      // Huawei SUN2000 Commercial M3 / M0 / M1 / M2 (30-115 kW)
+      { model: "Huawei SUN2000-30KTL-M3", phase: "3 Fasa", vac: 400, acPower: 30.0, maxKva: 33.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 26.0, maxIscMppt: 40.0, eff: 98.70 },
+      { model: "Huawei SUN2000-36KTL-M3", phase: "3 Fasa", vac: 400, acPower: 36.0, maxKva: 40.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 26.0, maxIscMppt: 40.0, eff: 98.70 },
+      { model: "Huawei SUN2000-40KTL-M3", phase: "3 Fasa", vac: 400, acPower: 40.0, maxKva: 44.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 26.0, maxIscMppt: 40.0, eff: 98.70 },
+      { model: "Huawei SUN2000-50KTL-M3", phase: "3 Fasa", vac: 400, acPower: 50.0, maxKva: 55.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 4, maxStrPerMppt: 2, totalMaxStr: 8, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.50 },
+      { model: "Huawei SUN2000-60KTL-M0", phase: "3 Fasa", vac: 400, acPower: 60.0, maxKva: 66.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 6, maxStrPerMppt: 2, totalMaxStr: 12, maxImpMppt: 22.0, maxIscMppt: 30.0, eff: 98.70 },
+      { model: "Huawei SUN2000-100KTL-M1", phase: "3 Fasa", vac: 400, acPower: 100.0, maxKva: 110.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 10, maxStrPerMppt: 2, totalMaxStr: 20, maxImpMppt: 26.0, maxIscMppt: 40.0, eff: 98.60 },
+      { model: "Huawei SUN2000-100KTL-M2", phase: "3 Fasa", vac: 400, acPower: 100.0, maxKva: 110.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 10, maxStrPerMppt: 2, totalMaxStr: 20, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.60 },
+      { model: "Huawei SUN2000-115KTL-M2", phase: "3 Fasa", vac: 400, acPower: 115.0, maxKva: 125.0, maxDcV: 1100, startupV: 200, mpptMin: 200, mpptMax: 1000, nomDcV: 600, mpptCount: 10, maxStrPerMppt: 2, totalMaxStr: 20, maxImpMppt: 30.0, maxIscMppt: 40.0, eff: 98.60 },
+      // Huawei SUN2000 Utility 1500V DC (185-330 kW)
+      { model: "Huawei SUN2000-185KTL-H1", phase: "3 Fasa", vac: 800, acPower: 175.0, maxKva: 185.0, maxDcV: 1500, startupV: 550, mpptMin: 500, mpptMax: 1500, nomDcV: 1080, mpptCount: 9, maxStrPerMppt: 2, totalMaxStr: 18, maxImpMppt: 26.0, maxIscMppt: 40.0, eff: 99.03 },
+      { model: "Huawei SUN2000-215KTL-H0", phase: "3 Fasa", vac: 800, acPower: 200.0, maxKva: 215.0, maxDcV: 1500, startupV: 550, mpptMin: 500, mpptMax: 1500, nomDcV: 1080, mpptCount: 9, maxStrPerMppt: 2, totalMaxStr: 18, maxImpMppt: 30.0, maxIscMppt: 50.0, eff: 99.00 },
+      { model: "Huawei SUN2000-330KTL-H1", phase: "3 Fasa", vac: 800, acPower: 300.0, maxKva: 330.0, maxDcV: 1500, startupV: 550, mpptMin: 500, mpptMax: 1500, nomDcV: 1080, mpptCount: 6, maxStrPerMppt: 5, mpptStrCounts: [4, 5, 5, 4, 5, 5], totalMaxStr: 28, maxImpMppt: 65.0, maxIscMppt: 115.0, eff: 99.00 }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      pvDb: structuredClone(DEFAULT_PV_DB),
+      invDb: structuredClone(DEFAULT_INV_DB),
+      selectedPvIdx: 0,
+      selectedInvIdx: 0,
+      tMin: 15,
+      tMax: 70,
+      dcAcMin: 1.00,
+      dcAcMax: 1.35,
+      simModules: 18,
+      bosTitle: "Connection BOS - 1",
+      // bosInverters: array of { invIdx, slots: [{ noPv: number|null, orient: string }] }
+      bosInverters: []
+    };
+
+    // =========================================================================
+    // 3. ENGINEERING CALCULATIONS (IEC 62548 / Inverter & PV Standards)
+    // =========================================================================
+    function calcStringLimits(pv, inv, tMin, tMax) {
+      const beta = pv.tempCoeff; // %/C (negative, e.g. -0.22)
+      // Voc at coldest ambient temperature
+      const vocCold = pv.voc * (1 + (beta / 100) * (tMin - 25));
+      // Vmp at hottest cell temperature
+      const vmpHot = pv.vmp * (1 + (beta / 100) * (tMax - 25));
+      // Vmp at coldest ambient temperature
+      const vmpCold = pv.vmp * (1 + (beta / 100) * (tMin - 25));
+
+      const maxVoc = Math.floor(inv.maxDcV / vocCold);
+      const maxMppt = Math.floor(inv.mpptMax / vmpCold);
+      const minMppt = Math.ceil(inv.mpptMin / vmpHot);
+      const minStartup = Math.ceil(inv.startupV / vmpHot);
+      const minRecommended = Math.max(minMppt, minStartup);
+      const maxRecommended = Math.min(maxVoc, maxMppt);
+      const nominal = Math.max(minRecommended, Math.min(maxRecommended, Math.round(inv.nomDcV / pv.vmp)));
+
+      const maxStrByIsc = Math.min(inv.maxStrPerMppt, Math.floor(inv.maxIscMppt / pv.isc));
+      const maxStrByImp = Math.min(inv.maxStrPerMppt, Math.floor(inv.maxImpMppt / pv.imp));
+
+      return {
+        vocCold, vmpHot, vmpCold,
+        maxVoc, maxMppt, minMppt, minStartup,
+        minRecommended, maxRecommended, nominal,
+        maxStrByIsc, maxStrByImp
+      };
+    }
+
+    function evaluateString(n, pv, inv, limits) {
+      const strVocCold = n * limits.vocCold;
+      const strVmpHot = n * limits.vmpHot;
+      const strVmpCold = n * limits.vmpCold;
+      const strVmpStc = n * pv.vmp;
+      const strPowerW = n * pv.pmax;
+
+      const checks = {
+        vocSafe: strVocCold <= inv.maxDcV,
+        mpptMaxOk: strVmpCold <= inv.mpptMax,
+        mpptMinOk: strVmpHot >= inv.mpptMin,
+        startupOk: strVmpHot >= inv.startupV
+      };
+      const isHardFail = !checks.vocSafe;
+      const isWarn = !isHardFail && (!checks.mpptMaxOk || !checks.mpptMinOk || !checks.startupOk);
+      return { strVocCold, strVmpHot, strVmpCold, strVmpStc, strPowerW, checks, isHardFail, isWarn };
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatStringTag(invNum, mpptNum, slotNum) {
+      return `${pad2(invNum)}-${pad2(mpptNum)}-${pad2(slotNum)}`;
+    }
+
+    // =========================================================================
+    // 4. BOS DATA MANAGEMENT
+    // =========================================================================
+    function getMpptCounts(inv) {
+      if (Array.isArray(inv.mpptStrCounts) && inv.mpptStrCounts.length === inv.mpptCount) {
+        return inv.mpptStrCounts;
+      }
+      return Array(inv.mpptCount).fill(inv.maxStrPerMppt);
+    }
+
+    function createEmptyInverterConfig(invIdx) {
+      const inv = state.invDb[invIdx] || state.invDb[0];
+      const totalSlots = getMpptCounts(inv).reduce((a, b) => a + b, 0);
+      const slots = Array.from({ length: totalSlots }, () => ({ noPv: null, orient: "" }));
+      return { invIdx, slots };
+    }
+
+    function loadDemoBos1() {
+      // Set PV to ZNShine ZXM7-SH144-555 and Inverter to SUN2000-150K-MG0 for valid BOS-1 demo
+      const pvIdx = state.pvDb.findIndex(p => p.name.includes("ZXM7-SH144-555"));
+      const invIdx = state.invDb.findIndex(i => i.model.includes("150K-MG0"));
+      if (pvIdx >= 0) state.selectedPvIdx = pvIdx;
+      if (invIdx >= 0) state.selectedInvIdx = invIdx;
+      state.bosTitle = "Connection BOS - 1";
+      document.getElementById("bosTitleInput").value = state.bosTitle;
+      document.getElementById("bosInvCount").value = 3;
+      document.getElementById("bosAutoTotalPv").value = 1004;
+
+      // Exact slot pattern from Image 2
+      const demoData = [
+        // INV 1: 333 PV, 17 Strings
+        [
+          [20,"2"],[20,"2"],[20,"2"], // MPPT 1
+          [20,"2"],[20,"2"],[20,"2"], // MPPT 2
+          [null,""],[20,"2"],[20,"2"], // MPPT 3
+          [20,"2"],[null,""],[20,"2"], // MPPT 4
+          [20,"2"],[null,""],[20,"2"], // MPPT 5
+          [18,"1"],[null,""],[18,"1"], // MPPT 6
+          [19,"2"],[19,"2"],[19,"2"]  // MPPT 7
+        ],
+        // INV 2: 335 PV, 19 Strings
+        [
+          [18,"1"],[18,"1"],[18,"1"], // MPPT 1
+          [17,"2"],[17,"2"],[17,"2"], // MPPT 2
+          [null,""],[17,"2"],[17,"2"], // MPPT 3
+          [17,"2"],[null,""],[17,"2"], // MPPT 4
+          [18,"2"],[18,"2"],[18,"2"], // MPPT 5
+          [18,"2"],[18,"2"],[18,"2"], // MPPT 6
+          [18,"2"],[18,"2"],[18,"2"]  // MPPT 7
+        ],
+        // INV 3: 336 PV, 17 Strings
+        [
+          [20,"1"],[20,"1"],[20,"1"], // MPPT 1
+          [20,"1"],[20,"1"],[20,"1"], // MPPT 2
+          [null,""],[18,"1"],[18,"1"], // MPPT 3
+          [20,"1"],[null,""],[20,"1"], // MPPT 4
+          [20,"1"],[null,""],[20,"1"], // MPPT 5
+          [20,"1"],[null,""],[20,"1"], // MPPT 6
+          [20,"1"],[20,"1"],[20,"1"]  // MPPT 7
+        ]
+      ];
+
+      state.bosInverters = demoData.map(rows => ({
+        invIdx: state.selectedInvIdx,
+        slots: rows.map(([noPv, orient]) => ({ noPv, orient }))
+      }));
+
+      syncSelectors();
+      renderAll();
+      showToast("Contoh Connection BOS - 1 (3× Huawei SUN2000-150K-MG0) berhasil dimuat.");
+    }
+
+    function autoDistributeBos() {
+      const pv = state.pvDb[state.selectedPvIdx];
+      const inv = state.invDb[state.selectedInvIdx];
+      const limits = calcStringLimits(pv, inv, state.tMin, state.tMax);
+      const invCount = Math.max(1, Math.min(20, parseInt(document.getElementById("bosInvCount").value, 10) || 1));
+      const totalPvTarget = Math.max(1, parseInt(document.getElementById("bosAutoTotalPv").value, 10) || 1);
+      const defaultOrient = (document.getElementById("bosAutoOrientation").value || "1").trim();
+
+      const maxPerStr = Math.max(1, limits.maxRecommended);
+      const minPerStr = Math.max(1, limits.minRecommended);
+      const safeStrPerMppt = Math.max(1, limits.maxStrByIsc);
+      const maxSlotsPerInv = inv.mpptCount * safeStrPerMppt;
+      const totalCapacityModules = invCount * maxSlotsPerInv * maxPerStr;
+
+      if (totalPvTarget > totalCapacityModules) {
+        showToast(`Target ${totalPvTarget} modul melebihi kapasitas maks (${totalCapacityModules} modul) untuk ${invCount} inverter.`);
+      }
+
+      const newBos = [];
+      let remainingAll = totalPvTarget;
+
+      for (let i = 0; i < invCount; i++) {
+        const invLeft = invCount - i;
+        const targetForInv = Math.round(remainingAll / invLeft);
+        remainingAll -= targetForInv;
+
+        const cfg = createEmptyInverterConfig(state.selectedInvIdx);
+        const mpptCounts = getMpptCounts(inv);
+        const mpptCaps = mpptCounts.map(c => Math.min(c, safeStrPerMppt));
+        const maxSlotsThisInv = mpptCaps.reduce((a, b) => a + b, 0);
+
+        // Find optimal number of strings for this inverter
+        let bestNStr = Math.ceil(targetForInv / maxPerStr);
+        bestNStr = Math.max(1, Math.min(maxSlotsThisInv, bestNStr));
+        // Try to stay near nominal string length if possible
+        const idealNStr = Math.round(targetForInv / Math.max(minPerStr, Math.min(maxPerStr, limits.nominal)));
+        if (idealNStr >= 1 && idealNStr <= maxSlotsThisInv) {
+          const avg = targetForInv / idealNStr;
+          if (avg >= minPerStr && avg <= maxPerStr) bestNStr = idealNStr;
+        }
+
+        // Distribute strings across MPPTs evenly respecting each MPPT's physical & Isc cap
+        const stringsPerMppt = Array(inv.mpptCount).fill(0);
+        let placed = 0;
+        let round = 0;
+        while (placed < bestNStr && round < 20) {
+          for (let m = 0; m < inv.mpptCount && placed < bestNStr; m++) {
+            if (stringsPerMppt[m] < mpptCaps[m]) {
+              stringsPerMppt[m]++;
+              placed++;
+            }
+          }
+          round++;
+        }
+
+        // Assign module count per MPPT (all strings in same MPPT get identical count!)
+        const baseLen = Math.max(minPerStr, Math.min(maxPerStr, Math.floor(targetForInv / Math.max(1, placed))));
+        const mpptLens = stringsPerMppt.map(cnt => (cnt > 0 ? baseLen : 0));
+        let assigned = stringsPerMppt.reduce((acc, cnt, idx) => acc + cnt * mpptLens[idx], 0);
+        let diff = targetForInv - assigned;
+
+        // Adjust MPPT lengths upward within maxPerStr to get closest to targetForInv
+        for (let m = 0; m < inv.mpptCount && diff > 0; m++) {
+          const cnt = stringsPerMppt[m];
+          if (cnt > 0 && mpptLens[m] < maxPerStr && diff >= cnt) {
+            const add = Math.min(maxPerStr - mpptLens[m], Math.floor(diff / cnt));
+            mpptLens[m] += add;
+            diff -= add * cnt;
+          }
+        }
+
+        // Populate slots using running slotOffset
+        let slotOffset = 0;
+        for (let m = 0; m < inv.mpptCount; m++) {
+          const cnt = stringsPerMppt[m];
+          const len = mpptLens[m];
+          for (let s = 0; s < mpptCounts[m]; s++) {
+            const slotIndex = slotOffset + s;
+            if (s < cnt && len > 0) {
+              cfg.slots[slotIndex] = { noPv: len, orient: defaultOrient };
+            }
+          }
+          slotOffset += mpptCounts[m];
+        }
+        newBos.push(cfg);
+      }
+
+      state.bosInverters = newBos;
+      renderBos();
+      showToast("Auto-distribute selesai sesuai batas Voc, MPPT, dan paralel seragam per MPPT.");
+    }
+
+    function ensureBosInverterCount(count) {
+      const target = Math.max(1, Math.min(20, count));
+      while (state.bosInverters.length < target) {
+        state.bosInverters.push(createEmptyInverterConfig(state.selectedInvIdx));
+      }
+      if (state.bosInverters.length > target) {
+        state.bosInverters.length = target;
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERING FUNCTIONS
+    // =========================================================================
+    function syncSelectors() {
+      const selPv = document.getElementById("selectPv");
+      const selInv = document.getElementById("selectInv");
+      selPv.innerHTML = state.pvDb.map((p, i) => `<option value="${i}" ${i === state.selectedPvIdx ? "selected" : ""}>${escapeHtml(p.name)} (${p.pmax} W)</option>`).join("");
+      selInv.innerHTML = state.invDb.map((inv, i) => `<option value="${i}" ${i === state.selectedInvIdx ? "selected" : ""}>${escapeHtml(inv.model)} (${inv.acPower} kW · ${inv.mpptCount} MPPT)</option>`).join("");
+      document.getElementById("dbCountBadge").textContent = `${state.pvDb.length} PV · ${state.invDb.length} Inverter`;
+    }
+
+    function renderSizing() {
+      const pv = state.pvDb[state.selectedPvIdx];
+      const inv = state.invDb[state.selectedInvIdx];
+      if (!pv || !inv) return;
+
+      const limits = calcStringLimits(pv, inv, state.tMin, state.tMax);
+
+      // Update Spec Summaries
+      document.getElementById("pvSpecSummary").innerHTML = `
+        <div class="font-semibold text-[var(--foreground)] font-sans mb-1">${escapeHtml(pv.name)}</div>
+        <div class="text-[var(--muted-foreground)]">Pmax: <b class="text-[var(--foreground)]">${pv.pmax} W</b> · Eff: ${pv.eff}%</div>
+        <div class="text-[var(--muted-foreground)]">Voc: <b class="text-[var(--foreground)]">${pv.voc} V</b> · Vmp: <b class="text-[var(--foreground)]">${pv.vmp} V</b></div>
+        <div class="text-[var(--muted-foreground)]">Isc: <b class="text-[var(--foreground)]">${pv.isc.toFixed(2)} A</b> · Imp: <b class="text-[var(--foreground)]">${pv.imp.toFixed(2)} A</b></div>
+        <div class="text-[var(--muted-foreground)]">Temp Coeff: <b class="text-[var(--foreground)]">${pv.tempCoeff}%/°C</b> · ${pv.p}×${pv.l} mm (${pv.w} kg)</div>
+      `;
+
+      document.getElementById("invSpecSummary").innerHTML = `
+        <div class="font-semibold text-[var(--foreground)] font-sans mb-1">${escapeHtml(inv.model)} (${escapeHtml(inv.phase)})</div>
+        <div class="text-[var(--muted-foreground)]">AC: <b class="text-[var(--foreground)]">${inv.acPower} kW</b> (${inv.maxKva} kVA) · Eff: ${inv.eff}%</div>
+        <div class="text-[var(--muted-foreground)]">Max DC: <b class="text-[var(--foreground)]">${inv.maxDcV} V</b> · Start: ${inv.startupV} V · Nom: ${inv.nomDcV} V</div>
+        <div class="text-[var(--muted-foreground)]">MPPT: <b class="text-[var(--foreground)]">${inv.mpptMin}–${inv.mpptMax} V</b> · ${inv.mpptCount} MPPT × ${inv.maxStrPerMppt} Str</div>
+        <div class="text-[var(--muted-foreground)]">Max I/MPPT: <b class="text-[var(--foreground)]">${inv.maxImpMppt} A</b> · Max Isc: <b class="text-[var(--foreground)]">${inv.maxIscMppt} A</b></div>
+      `;
+
+      // KPI Cards
+      const kpiHtml = [
+        {
+          label: "Min Modul / String",
+          value: `${limits.minRecommended} PV`,
+          sub: `Vmp(${state.tMax}°C) = ${limits.vmpHot.toFixed(1)}V · MPPT Min ${inv.mpptMin}V`
+        },
+        {
+          label: "Optimal (Nominal DC)",
+          value: `${limits.nominal} PV`,
+          sub: `Vmp STC = ${(limits.nominal * pv.vmp).toFixed(0)}V (Nom ${inv.nomDcV}V)`
+        },
+        {
+          label: "Maks Modul / String",
+          value: `${limits.maxRecommended} PV`,
+          sub: `Batas Voc(${state.tMin}°C): ${limits.maxVoc} · MPPT Max: ${limits.maxMppt}`
+        },
+        {
+          label: "Maks String / MPPT",
+          value: `${limits.maxStrByIsc} Str (Aman)`,
+          sub: `Tanpa Clipping: ${limits.maxStrByImp} Str · Fisik: ${inv.maxStrPerMppt} Str`
+        }
+      ].map(k => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">${k.label}</div>
+          <div class="text-lg font-bold font-mono mt-0.5 text-[var(--foreground)]">${k.value}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">${k.sub}</div>
+        </div>
+      `).join("");
+      document.getElementById("sizingKpiGrid").innerHTML = kpiHtml;
+
+      // Sync slider range
+      const slider = document.getElementById("simModulesPerString");
+      const numInp = document.getElementById("simModulesNum");
+      const sliderMax = Math.max(limits.maxVoc + 4, 24);
+      slider.max = sliderMax;
+      if (state.simModules > sliderMax) state.simModules = limits.nominal;
+      slider.value = state.simModules;
+      numInp.value = state.simModules;
+
+      // Evaluate current simulated string
+      const evalRes = evaluateString(state.simModules, pv, inv, limits);
+
+      // Voltage Window Visualization Bar
+      const scaleMax = Math.max(inv.maxDcV * 1.12, evalRes.strVocCold * 1.05);
+      const pct = v => Math.max(0, Math.min(100, (v / scaleMax) * 100));
+
+      const mpptLeft = pct(inv.mpptMin);
+      const mpptWidth = pct(inv.mpptMax) - mpptLeft;
+      const maxDcPct = pct(inv.maxDcV);
+      const nomPct = pct(inv.nomDcV);
+      const vmpHotPct = pct(evalRes.strVmpHot);
+      const vmpStcPct = pct(evalRes.strVmpStc);
+      const vocColdPct = pct(evalRes.strVocCold);
+
+      document.getElementById("voltageWindowViz").innerHTML = `
+        <div class="relative pt-7 pb-6">
+          <!-- Scale Bar -->
+          <div class="relative h-7 rounded-md bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+            <!-- MPPT Operating Window -->
+            <div class="absolute top-0 bottom-0" style="left:${mpptLeft}%; width:${mpptWidth}%; background: color-mix(in srgb, var(--success) 20%, transparent); border-inline: 2px solid var(--success);" title="MPPT Window: ${inv.mpptMin}V – ${inv.mpptMax}V"></div>
+            <!-- Danger Zone > Max DC Voltage -->
+            <div class="absolute top-0 bottom-0 right-0" style="left:${maxDcPct}%; background: color-mix(in srgb, var(--error) 22%, transparent); border-left: 2px solid var(--error);" title="Bahaya: > Max DC Voltage (${inv.maxDcV}V)"></div>
+            <!-- Nominal DC tick -->
+            <div class="absolute top-0 bottom-0 border-l border-dashed border-[var(--muted-foreground)]" style="left:${nomPct}%;" title="Nominal DC: ${inv.nomDcV}V"></div>
+
+            <!-- Simulated String Operating Range (VmpHot to VocCold) -->
+            <div class="absolute top-1.5 bottom-1.5 rounded-sm" style="left:${vmpHotPct}%; width:${Math.max(1, vocColdPct - vmpHotPct)}%; background: ${evalRes.isHardFail ? 'var(--error)' : evalRes.isWarn ? 'var(--warning)' : 'var(--primary)'}; opacity: 0.85;"></div>
+          </div>
+
+          <!-- Top Labels (Simulated String) -->
+          <div class="absolute top-0 text-xs font-mono font-semibold -translate-x-1/2 whitespace-nowrap" style="left:${vmpHotPct}%; color: ${evalRes.checks.mpptMinOk ? 'var(--primary)' : 'var(--warning)'};">
+            Vmp<sub>hot</sub> ${evalRes.strVmpHot.toFixed(0)}V
+          </div>
+          <div class="absolute top-0 text-xs font-mono font-semibold -translate-x-1/2 whitespace-nowrap" style="left:${vocColdPct}%; color: ${evalRes.checks.vocSafe ? 'var(--foreground)' : 'var(--error)'};">
+            Voc<sub>cold</sub> ${evalRes.strVocCold.toFixed(0)}V
+          </div>
+
+          <!-- Bottom Labels (Inverter Limits) -->
+          <div class="flex justify-between text-xs font-mono text-[var(--muted-foreground)] mt-1.5">
+            <span>0V</span>
+            <span>MPPT Min: ${inv.mpptMin}V</span>
+            <span>Nom: ${inv.nomDcV}V</span>
+            <span>MPPT Max: ${inv.mpptMax}V</span>
+            <span class="text-[var(--error)] font-semibold">Max DC: ${inv.maxDcV}V</span>
+          </div>
+        </div>
+      `;
+
+      // Validation Checklist
+      const checksList = [
+        {
+          ok: evalRes.checks.vocSafe,
+          hard: true,
+          title: `Voc Maks (${state.tMin}°C) ≤ Max DC Voltage`,
+          detail: `${evalRes.strVocCold.toFixed(1)} V vs ${inv.maxDcV} V (Margin: ${(inv.maxDcV - evalRes.strVocCold).toFixed(1)} V)`
+        },
+        {
+          ok: evalRes.checks.mpptMinOk,
+          hard: false,
+          title: `Vmp Min (${state.tMax}°C) ≥ MPPT Min`,
+          detail: `${evalRes.strVmpHot.toFixed(1)} V vs ${inv.mpptMin} V`
+        },
+        {
+          ok: evalRes.checks.mpptMaxOk,
+          hard: false,
+          title: `Vmp Maks (${state.tMin}°C) ≤ MPPT Max`,
+          detail: `${evalRes.strVmpCold.toFixed(1)} V vs ${inv.mpptMax} V`
+        },
+        {
+          ok: evalRes.checks.startupOk,
+          hard: false,
+          title: `Vmp Min (${state.tMax}°C) ≥ Start-up Voltage`,
+          detail: `${evalRes.strVmpHot.toFixed(1)} V vs ${inv.startupV} V · Daya/String: ${(evalRes.strPowerW / 1000).toFixed(2)} kWp`
+        }
+      ];
+
+      document.getElementById("voltageValidationList").innerHTML = checksList.map(c => {
+        const cls = c.ok ? "status-pass" : (c.hard ? "status-fail" : "status-warn");
+        const badge = c.ok ? "PASS" : (c.hard ? "FAIL (BAHAYA)" : "WARNING");
+        return `
+          <div class="rounded-md p-2.5 flex items-start justify-between gap-2 ${cls}">
+            <div>
+              <div class="font-semibold">${c.title}</div>
+              <div class="font-mono opacity-90 mt-0.5">${c.detail}</div>
+            </div>
+            <span class="font-mono font-bold whitespace-nowrap">${badge}</span>
+          </div>
+        `;
+      }).join("");
+
+      // Current per MPPT table
+      const rows = [];
+      for (let s = 1; s <= inv.maxStrPerMppt; s++) {
+        const totImp = s * pv.imp;
+        const totIsc = s * pv.isc;
+        const impOk = totImp <= inv.maxImpMppt;
+        const iscOk = totIsc <= inv.maxIscMppt;
+        rows.push(`
+          <tr class="border-b border-[var(--border)]">
+            <td class="p-2 font-semibold">${s} String paralel</td>
+            <td class="p-2">${totImp.toFixed(2)} A</td>
+            <td class="p-2">${inv.maxImpMppt.toFixed(1)} A</td>
+            <td class="p-2">
+              <span class="px-2 py-0.5 rounded ${impOk ? 'status-pass' : 'status-warn'}">
+                ${impOk ? 'OK (No Clipping)' : `Clipping (+${(totImp - inv.maxImpMppt).toFixed(1)} A)`}
+              </span>
+            </td>
+            <td class="p-2">${totIsc.toFixed(2)} A</td>
+            <td class="p-2">${inv.maxIscMppt.toFixed(1)} A</td>
+            <td class="p-2">
+              <span class="px-2 py-0.5 rounded ${iscOk ? 'status-pass' : 'status-fail'}">
+                ${iscOk ? 'PASS (Aman)' : 'FAIL (Melebihi Max Isc!)'}
+              </span>
+            </td>
+          </tr>
+        `);
+      }
+      document.getElementById("mpptCurrentTableBody").innerHTML = rows.join("");
+    }
+
+    function renderBos() {
+      const pv = state.pvDb[state.selectedPvIdx];
+      if (!pv) return;
+
+      document.getElementById("bosDisplayTitle").textContent = state.bosTitle || "Connection BOS - 1";
+      const container = document.getElementById("bosTablesContainer");
+
+      let grandPv = 0;
+      let grandStrings = 0;
+      let grandDcKw = 0;
+      let grandAcKw = 0;
+      const auditIssues = [];
+
+      const cardsHtml = state.bosInverters.map((invCfg, invArrayIdx) => {
+        const inv = state.invDb[invCfg.invIdx] || state.invDb[state.selectedInvIdx];
+        const limits = calcStringLimits(pv, inv, state.tMin, state.tMax);
+        const invNum = invArrayIdx + 1;
+        const mpptCounts = getMpptCounts(inv);
+        const expectedSlots = mpptCounts.reduce((a, b) => a + b, 0);
+        while (invCfg.slots.length < expectedSlots) invCfg.slots.push({ noPv: null, orient: "" });
+        if (invCfg.slots.length > expectedSlots) invCfg.slots.length = expectedSlots;
+
+        let invTotalPv = 0;
+        let invTotalStr = 0;
+        let invHasFail = false;
+        let invHasWarn = false;
+
+        let tbodyRows = "";
+        let slotOffset = 0;
+
+        for (let m = 0; m < inv.mpptCount; m++) {
+          const mpptNum = m + 1;
+          const strInThisMppt = mpptCounts[m];
+          const mpptClass = mpptNum % 2 === 1 ? "bos-mppt-odd" : "bos-mppt-even";
+          const mpptSlots = invCfg.slots.slice(slotOffset, slotOffset + strInThisMppt);
+          const activeSlots = mpptSlots.filter(sl => sl.noPv && sl.noPv > 0);
+
+          // Check MPPT-level rules
+          let mpptStatus = "ok";
+          const mpptReasons = [];
+
+          if (activeSlots.length > 0) {
+            // 1. Parallel string mismatch (length or orientation)
+            const uniqueLens = new Set(activeSlots.map(sl => sl.noPv));
+            const uniqueOrients = new Set(activeSlots.map(sl => (sl.orient || "").trim()));
+            if (uniqueLens.size > 1) {
+              mpptStatus = "fail";
+              mpptReasons.push(`Panjang string tidak seragam (${[...uniqueLens].join("/")})`);
+              auditIssues.push({ level: "fail", msg: `INV ${invNum} MPPT ${mpptNum}: Jumlah modul paralel berbeda (${[...uniqueLens].join(" vs ")}) — menyebabkan mismatch tegangan!` });
+            }
+            if (uniqueOrients.size > 1) {
+              if (mpptStatus !== "fail") mpptStatus = "warn";
+              mpptReasons.push(`Orientasi berbeda (${[...uniqueOrients].join("/")})`);
+              auditIssues.push({ level: "warn", msg: `INV ${invNum} MPPT ${mpptNum}: Orientasi paralel berbeda (${[...uniqueOrients].join(" vs ")}) — hindari menggabung orientasi berbeda dalam 1 MPPT.` });
+            }
+
+            // 2. Current limits
+            const mpptIsc = activeSlots.length * pv.isc;
+            const mpptImp = activeSlots.length * pv.imp;
+            if (mpptIsc > inv.maxIscMppt) {
+              mpptStatus = "fail";
+              mpptReasons.push(`Isc ${mpptIsc.toFixed(1)}A > ${inv.maxIscMppt}A`);
+              auditIssues.push({ level: "fail", msg: `INV ${invNum} MPPT ${mpptNum}: Isc total (${mpptIsc.toFixed(2)} A) melebihi Max Isc/MPPT (${inv.maxIscMppt} A)!` });
+            } else if (mpptImp > inv.maxImpMppt) {
+              if (mpptStatus !== "fail") mpptStatus = "warn";
+              mpptReasons.push(`Imp ${mpptImp.toFixed(1)}A > ${inv.maxImpMppt}A (clipping)`);
+              auditIssues.push({ level: "warn", msg: `INV ${invNum} MPPT ${mpptNum}: Imp total (${mpptImp.toFixed(2)} A) melebihi Max Arus/MPPT (${inv.maxImpMppt} A) — terjadi current clipping.` });
+            }
+
+            // 3. Voltage limits per active string
+            for (const sl of activeSlots) {
+              const ev = evaluateString(sl.noPv, pv, inv, limits);
+              if (ev.isHardFail) {
+                mpptStatus = "fail";
+                mpptReasons.push(`Voc ${ev.strVocCold.toFixed(0)}V > ${inv.maxDcV}V`);
+                auditIssues.push({ level: "fail", msg: `INV ${invNum} MPPT ${mpptNum}: ${sl.noPv} modul menghasilkan Voc(${state.tMin}°C) = ${ev.strVocCold.toFixed(1)}V > Max DC ${inv.maxDcV}V!` });
+                break;
+              } else if (ev.isWarn) {
+                if (mpptStatus !== "fail") mpptStatus = "warn";
+                mpptReasons.push(`Di luar MPPT (${ev.strVmpHot.toFixed(0)}–${ev.strVmpCold.toFixed(0)}V)`);
+                auditIssues.push({ level: "warn", msg: `INV ${invNum} MPPT ${mpptNum}: ${sl.noPv} modul berada di luar jendela MPPT optimal (${inv.mpptMin}–${inv.mpptMax}V).` });
+                break;
+              }
+            }
+          }
+
+          if (mpptStatus === "fail") invHasFail = true;
+          if (mpptStatus === "warn") invHasWarn = true;
+
+          const mpptIndicator = activeSlots.length === 0
+            ? ""
+            : mpptStatus === "fail"
+              ? `<div class="text-[var(--error)] font-bold" title="${escapeHtml(mpptReasons.join('; '))}">✕</div>`
+              : mpptStatus === "warn"
+                ? `<div class="text-[var(--warning)] font-bold" title="${escapeHtml(mpptReasons.join('; '))}">!</div>`
+                : `<div class="text-[var(--success)] font-bold" title="OK">✓</div>`;
+
+          for (let s = 0; s < strInThisMppt; s++) {
+            const slotIdx = slotOffset + s;
+            const slotNum = slotIdx + 1;
+            const slot = invCfg.slots[slotIdx];
+            const active = slot.noPv && slot.noPv > 0;
+            if (active) {
+              invTotalPv += slot.noPv;
+              invTotalStr += 1;
+            }
+            const tag = active ? formatStringTag(invNum, mpptNum, slotNum) : "";
+
+            tbodyRows += `<tr class="${mpptClass}">`;
+            if (s === 0) {
+              tbodyRows += `<td rowspan="${strInThisMppt}" class="font-semibold">${mpptNum}${mpptIndicator}</td>`;
+            }
+            tbodyRows += `
+              <td>${slotNum}</td>
+              <td class="!p-0">
+                <input type="number" min="0" max="50" class="bos-input" data-inv="${invArrayIdx}" data-slot="${slotIdx}" data-field="noPv" value="${active ? slot.noPv : ''}" aria-label="INV ${invNum} PV ${slotNum} Jumlah Modul" />
+              </td>
+              <td class="!p-0">
+                <input type="text" maxlength="10" class="bos-input" data-inv="${invArrayIdx}" data-slot="${slotIdx}" data-field="orient" value="${active ? escapeHtml(slot.orient) : ''}" aria-label="INV ${invNum} PV ${slotNum} Orientasi" />
+              </td>
+              <td class="font-mono whitespace-nowrap">${tag}</td>
+            </tr>`;
+          }
+          slotOffset += strInThisMppt;
+        }
+
+        const invDcKw = (invTotalPv * pv.pmax) / 1000;
+        const dcAcRatio = inv.acPower > 0 ? invDcKw / inv.acPower : 0;
+        const ratioOk = invTotalPv === 0 || (dcAcRatio >= state.dcAcMin && dcAcRatio <= state.dcAcMax);
+        if (!ratioOk) {
+          invHasWarn = true;
+          auditIssues.push({ level: "warn", msg: `INV ${invNum}: DC/AC Ratio ${dcAcRatio.toFixed(2)} di luar target (${state.dcAcMin.toFixed(2)}–${state.dcAcMax.toFixed(2)}).` });
+        }
+
+        grandPv += invTotalPv;
+        grandStrings += invTotalStr;
+        grandDcKw += invDcKw;
+        grandAcKw += inv.acPower;
+
+        const invStatusCls = invHasFail ? "status-fail" : (invHasWarn ? "status-warn" : "status-pass");
+        const invStatusText = invHasFail ? "FAIL" : (invHasWarn ? "WARN" : "PASS");
+
+        const invOptions = state.invDb.map((item, idx) =>
+          `<option value="${idx}" ${idx === invCfg.invIdx ? "selected" : ""}>${escapeHtml(item.model.replace(/^Huawei\s+/i, ""))}</option>`
+        ).join("");
+
+        return `
+          <div class="shrink-0 w-[320px] bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden shadow-sm">
+            <div class="flex items-center justify-between gap-2 px-2.5 py-2 bg-[var(--sidebar)] border-b border-[var(--border)]">
+              <span class="font-bold text-xs whitespace-nowrap">INV ${invNum}</span>
+              <select class="text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 max-w-[180px]" data-inv-model="${invArrayIdx}" aria-label="Pilih model untuk INV ${invNum}">
+                ${invOptions}
+              </select>
+              <span class="text-xs font-mono font-bold px-1.5 py-0.5 rounded ${invStatusCls}">${invStatusText}</span>
+            </div>
+            <table class="bos-table">
+              <thead>
+                <tr>
+                  <th class="w-11">MPPT</th>
+                  <th class="w-9">PV</th>
+                  <th class="w-16">No. of PV</th>
+                  <th class="w-16">Orientation</th>
+                  <th>String Tag</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tbodyRows}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2" class="bos-summary-label">Total PV</td>
+                  <td class="font-bold">${invTotalPv}</td>
+                  <td colspan="2" class="text-[var(--muted-foreground)] font-mono">${invDcKw.toFixed(2)} kWp</td>
+                </tr>
+                <tr>
+                  <td colspan="2" class="bos-summary-label">Total String</td>
+                  <td class="font-bold">${invTotalStr}</td>
+                  <td colspan="2" class="text-[var(--muted-foreground)] font-mono">dari ${inv.totalMaxStr} slot</td>
+                </tr>
+                <tr>
+                  <td colspan="2" class="bos-summary-label">Power Rating</td>
+                  <td class="font-bold">${inv.acPower}</td>
+                  <td colspan="2" class="text-[var(--muted-foreground)] font-mono">kW AC</td>
+                </tr>
+                <tr>
+                  <td colspan="2" class="bos-summary-label">DC/AC ratio</td>
+                  <td class="font-bold ${ratioOk ? '' : 'text-[var(--warning)]'}">${dcAcRatio.toFixed(2).replace('.', ',')}</td>
+                  <td colspan="2" class="text-[var(--muted-foreground)] font-mono">${ratioOk ? 'Optimal' : 'Cek Rasio'}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = cardsHtml;
+
+      // Grand Summary Strip
+      const grandRatio = grandAcKw > 0 ? grandDcKw / grandAcKw : 0;
+      const totalAreaM2 = grandPv * (pv.p / 1000) * (pv.l / 1000);
+      const totalWeightKg = grandPv * pv.w;
+
+      document.getElementById("bosGrandSummary").innerHTML = [
+        { k: "Total Modul PV", v: `${grandPv.toLocaleString("id-ID")} pcs` },
+        { k: "Total String Aktif", v: `${grandStrings} str` },
+        { k: "Total Kapasitas DC", v: `${grandDcKw.toFixed(2)} kWp` },
+        { k: "Total Kapasitas AC", v: `${grandAcKw.toFixed(1)} kW` },
+        { k: "DC/AC Ratio Total", v: `${grandRatio.toFixed(2)}` },
+        { k: "Luas / Berat Array", v: `${totalAreaM2.toFixed(0)} m² · ${(totalWeightKg / 1000).toFixed(1)} t` }
+      ].map(item => `
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded px-2.5 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">${item.k}</div>
+          <div class="text-sm font-bold font-mono mt-0.5">${item.v}</div>
+        </div>
+      `).join("");
+
+      // Audit Banner
+      const banner = document.getElementById("bosAuditBanner");
+      if (auditIssues.length === 0) {
+        banner.className = "rounded-lg p-3 text-xs status-pass";
+        banner.innerHTML = `<strong>✓ Validasi BOS Lolos:</strong> Semua ${state.bosInverters.length} inverter memenuhi batas Voc(${state.tMin}°C), MPPT, arus Isc/Imp, keseragaman string paralel per MPPT, dan rasio DC/AC.`;
+      } else {
+        const hasFail = auditIssues.some(i => i.level === "fail");
+        banner.className = `rounded-lg p-3 text-xs space-y-1 ${hasFail ? "status-fail" : "status-warn"}`;
+        banner.innerHTML = `
+          <div class="font-bold">${hasFail ? "✕ Ditemukan Pelanggaran Standar Kritis:" : "⚠ Catatan Peringatan Desain:"} (${auditIssues.length})</div>
+          <ul class="list-disc pl-4 space-y-0.5">
+            ${auditIssues.slice(0, 8).map(i => `<li>${escapeHtml(i.msg)}</li>`).join("")}
+            ${auditIssues.length > 8 ? `<li>...dan ${auditIssues.length - 8} catatan lainnya.</li>` : ""}
+          </ul>
+        `;
+      }
+    }
+
+    function renderDbTables() {
+      document.getElementById("pvTableCount").textContent = state.pvDb.length;
+      document.getElementById("invTableCount").textContent = state.invDb.length;
+
+      document.getElementById("pvDbTableBody").innerHTML = state.pvDb.map((p, idx) => `
+        <tr class="border-b border-[var(--border)] hover:bg-[var(--background)]">
+          <td class="p-2 font-semibold">${escapeHtml(p.name)}</td>
+          <td class="p-2 text-right">${p.pmax}</td>
+          <td class="p-2 text-right">${p.voc}</td>
+          <td class="p-2 text-right">${p.vmp}</td>
+          <td class="p-2 text-right">${p.isc.toFixed(2)}</td>
+          <td class="p-2 text-right">${p.imp.toFixed(2)}</td>
+          <td class="p-2 text-right">${p.eff}</td>
+          <td class="p-2 text-right">${p.tempCoeff}</td>
+          <td class="p-2 text-right">${p.p}×${p.l}×${p.t}</td>
+          <td class="p-2 text-right">${p.w}</td>
+          <td class="p-2 text-center">
+            <button type="button" data-del-pv="${idx}" class="text-xs text-[var(--error)] hover:underline bg-transparent border-0 cursor-pointer">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("invDbTableBody").innerHTML = state.invDb.map((inv, idx) => `
+        <tr class="border-b border-[var(--border)] hover:bg-[var(--background)]">
+          <td class="p-2 font-semibold">${escapeHtml(inv.model)}</td>
+          <td class="p-2">${escapeHtml(inv.phase)}</td>
+          <td class="p-2 text-right">${inv.acPower}</td>
+          <td class="p-2 text-right">${inv.maxDcV}</td>
+          <td class="p-2 text-right">${inv.startupV}</td>
+          <td class="p-2 text-right">${inv.mpptMin}–${inv.mpptMax}</td>
+          <td class="p-2 text-right">${inv.nomDcV}</td>
+          <td class="p-2 text-right">${inv.mpptCount}</td>
+          <td class="p-2 text-right">${inv.maxStrPerMppt}</td>
+          <td class="p-2 text-right">${inv.maxImpMppt}</td>
+          <td class="p-2 text-right">${inv.maxIscMppt}</td>
+          <td class="p-2 text-right">${inv.eff}%</td>
+          <td class="p-2 text-center">
+            <button type="button" data-del-inv="${idx}" class="text-xs text-[var(--error)] hover:underline bg-transparent border-0 cursor-pointer">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAll() {
+      syncSelectors();
+      renderSizing();
+      renderBos();
+      renderDbTables();
+    }
+
+    // =========================================================================
+    // 6. CSV / EXCEL TSV PARSER FOR PV & INVERTER FILES
+    // =========================================================================
+    function parseNum(val, fallback = 0) {
+      if (val === undefined || val === null) return fallback;
+      let s = String(val).trim().replace(/%/g, "").replace(/\s+/g, "");
+      if (!s) return fallback;
+      // Handle thousand commas like "1,100" vs decimal comma like "1,31"
+      if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+        s = s.replace(/,/g, "");
+      } else if (s.includes(",") && !s.includes(".")) {
+        s = s.replace(",", ".");
+      }
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function splitRow(line, delimiter) {
+      if (delimiter === "\t") return line.split("\t").map(c => c.trim());
+      const res = [];
+      let cur = "";
+      let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === delimiter && !inQ) { res.push(cur.trim()); cur = ""; continue; }
+        cur += ch;
+      }
+      res.push(cur.trim());
+      return res;
+    }
+
+    function detectDelimiter(text) {
+      const firstLine = text.split(/\r?\n/).find(l => l.trim()) || "";
+      if (firstLine.includes("\t")) return "\t";
+      if ((firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length) return ";";
+      return ",";
+    }
+
+    function parsePvText(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return [];
+      const delim = detectDelimiter(text);
+      const parsed = [];
+      for (const line of lines) {
+        const cols = splitRow(line, delim);
+        if (cols.length < 6) continue;
+        // Skip header row
+        if (/jenis\s*pv|model|pmax/i.test(cols[0]) || /pmax/i.test(cols[1])) continue;
+        const pmax = parseNum(cols[1], 0);
+        const voc = parseNum(cols[2], 0);
+        const vmp = parseNum(cols[3], 0);
+        if (pmax <= 0 || voc <= 0 || vmp <= 0) continue;
+        parsed.push({
+          name: cols[0],
+          pmax,
+          voc,
+          vmp,
+          isc: parseNum(cols[4], 15),
+          imp: parseNum(cols[5], 14),
+          eff: parseNum(cols[6], 22),
+          tempCoeff: parseNum(cols[7], -0.25),
+          p: parseNum(cols[8], 2278),
+          l: parseNum(cols[9], 1134),
+          t: parseNum(cols[10], 30),
+          w: parseNum(cols[11], 27)
+        });
+      }
+      return parsed;
+    }
+
+    function parseInvText(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return [];
+      const delim = detectDelimiter(text);
+      const parsed = [];
+      for (const line of lines) {
+        const cols = splitRow(line, delim);
+        if (cols.length < 12) continue;
+        if (/model\s*inverter|fasa|rated\s*ac/i.test(cols[0]) || /fasa/i.test(cols[1])) continue;
+        const acPower = parseNum(cols[3], 0);
+        const maxDcV = parseNum(cols[5], 0);
+        if (acPower <= 0 || maxDcV <= 0) continue;
+        const mpptCount = Math.max(1, Math.round(parseNum(cols[10], 2)));
+        const maxStrPerMppt = Math.max(1, Math.round(parseNum(cols[11], 2)));
+        parsed.push({
+          model: cols[0],
+          phase: cols[1] || "3 Fasa",
+          vac: parseNum(cols[2], 400),
+          acPower,
+          maxKva: parseNum(cols[4], acPower * 1.1),
+          maxDcV,
+          startupV: parseNum(cols[6], 200),
+          mpptMin: parseNum(cols[7], 160),
+          mpptMax: parseNum(cols[8], 950),
+          nomDcV: parseNum(cols[9], 600),
+          mpptCount,
+          maxStrPerMppt,
+          totalMaxStr: Math.max(mpptCount * maxStrPerMppt, Math.round(parseNum(cols[12], mpptCount * maxStrPerMppt))),
+          maxImpMppt: parseNum(cols[13], 26),
+          maxIscMppt: parseNum(cols[14], 40),
+          eff: parseNum(cols[15], 98.5)
+        });
+      }
+      return parsed;
+    }
+
+    // =========================================================================
+    // 7. EXPORT BOS TO CSV / TSV
+    // =========================================================================
+    function buildBosExportRows(delimiter) {
+      const pv = state.pvDb[state.selectedPvIdx];
+      const lines = [];
+      lines.push([state.bosTitle, `PV: ${pv.name} (${pv.pmax}W)`].join(delimiter));
+      lines.push(["Inverter", "Model", "MPPT", "PV Slot", "No. of PV", "Orientation", "String Tag", "String Power (kWp)"].join(delimiter));
+
+      state.bosInverters.forEach((cfg, idx) => {
+        const inv = state.invDb[cfg.invIdx] || state.invDb[state.selectedInvIdx];
+        const invNum = idx + 1;
+        cfg.slots.forEach((sl, sIdx) => {
+          const mpptNum = Math.floor(sIdx / inv.maxStrPerMppt) + 1;
+          const slotNum = sIdx + 1;
+          const active = sl.noPv && sl.noPv > 0;
+          const tag = active ? formatStringTag(invNum, mpptNum, slotNum) : "";
+          const kwp = active ? ((sl.noPv * pv.pmax) / 1000).toFixed(2) : "";
+          lines.push([`INV ${invNum}`, inv.model, mpptNum, slotNum, active ? sl.noPv : "", active ? sl.orient : "", tag, kwp].join(delimiter));
+        });
+      });
+      return lines.join("\n");
+    }
+
+    // =========================================================================
+    // 8. UTILITIES & EVENT LISTENERS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.opacity = "1";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2800);
+    }
+
+    // Accessible Tabs Controller
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+
+    function activateTab(selectedTab) {
+      tabs.forEach((t, i) => {
+        const isSel = t === selectedTab;
+        t.setAttribute("aria-selected", String(isSel));
+        t.tabIndex = isSel ? 0 : -1;
+        if (isSel) {
+          panels[i].removeAttribute("hidden");
+        } else {
+          panels[i].setAttribute("hidden", "until-found");
+        }
+      });
+      selectedTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => activateTab(tab));
+      tab.addEventListener("keydown", e => {
+        let next = null;
+        if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
+        if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        if (e.key === "Home") next = tabs[0];
+        if (e.key === "End") next = tabs[tabs.length - 1];
+        if (next) {
+          e.preventDefault();
+          next.focus();
+          activateTab(next);
+        }
+      });
+    });
+
+    panels.forEach((panel, idx) => {
+      panel.addEventListener("beforematch", () => activateTab(tabs[idx]));
+    });
+
+    document.getElementById("btnGotoDb").addEventListener("click", () => activateTab(document.getElementById("tab-db")));
+
+    // Equipment & Parameter Events
+    document.getElementById("selectPv").addEventListener("change", e => {
+      state.selectedPvIdx = parseInt(e.target.value, 10) || 0;
+      const limits = calcStringLimits(state.pvDb[state.selectedPvIdx], state.invDb[state.selectedInvIdx], state.tMin, state.tMax);
+      state.simModules = limits.nominal;
+      renderSizing();
+      renderBos();
+    });
+
+    document.getElementById("selectInv").addEventListener("change", e => {
+      state.selectedInvIdx = parseInt(e.target.value, 10) || 0;
+      const limits = calcStringLimits(state.pvDb[state.selectedPvIdx], state.invDb[state.selectedInvIdx], state.tMin, state.tMax);
+      state.simModules = limits.nominal;
+      renderSizing();
+      renderBos();
+    });
+
+    ["inputTmin", "inputTmax", "inputDcAcMin", "inputDcAcMax"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        state.tMin = parseFloat(document.getElementById("inputTmin").value) || 0;
+        state.tMax = parseFloat(document.getElementById("inputTmax").value) || 65;
+        state.dcAcMin = parseFloat(document.getElementById("inputDcAcMin").value) || 0.8;
+        state.dcAcMax = parseFloat(document.getElementById("inputDcAcMax").value) || 1.35;
+        renderSizing();
+        renderBos();
+      });
+    });
+
+    document.getElementById("simModulesPerString").addEventListener("input", e => {
+      state.simModules = parseInt(e.target.value, 10) || 1;
+      renderSizing();
+    });
+    document.getElementById("simModulesNum").addEventListener("input", e => {
+      state.simModules = Math.max(1, parseInt(e.target.value, 10) || 1);
+      renderSizing();
+    });
+
+    // BOS Events
+    document.getElementById("bosTitleInput").addEventListener("input", e => {
+      state.bosTitle = e.target.value;
+      document.getElementById("bosDisplayTitle").textContent = state.bosTitle || "Connection BOS - 1";
+    });
+
+    document.getElementById("bosInvCount").addEventListener("change", e => {
+      ensureBosInverterCount(parseInt(e.target.value, 10) || 1);
+      renderBos();
+    });
+
+    document.getElementById("btnAutoDistribute").addEventListener("click", autoDistributeBos);
+    document.getElementById("btnLoadDemoBos").addEventListener("click", () => {
+      loadDemoBos1();
+      activateTab(document.getElementById("tab-bos"));
+    });
+
+    document.getElementById("btnClearBos").addEventListener("click", () => {
+      state.bosInverters.forEach(cfg => {
+        cfg.slots.forEach(sl => { sl.noPv = null; sl.orient = ""; });
+      });
+      renderBos();
+      showToast("Semua slot string BOS dikosongkan.");
+    });
+
+    document.getElementById("bosTablesContainer").addEventListener("change", e => {
+      const target = e.target;
+      if (target.dataset.invModel !== undefined) {
+        const invArrIdx = parseInt(target.dataset.invModel, 10);
+        const newModelIdx = parseInt(target.value, 10);
+        state.bosInverters[invArrIdx] = createEmptyInverterConfig(newModelIdx);
+        renderBos();
+        return;
+      }
+      if (target.dataset.field) {
+        const invIdx = parseInt(target.dataset.inv, 10);
+        const slotIdx = parseInt(target.dataset.slot, 10);
+        const slot = state.bosInverters[invIdx].slots[slotIdx];
+        if (target.dataset.field === "noPv") {
+          const val = parseInt(target.value, 10);
+          slot.noPv = (Number.isFinite(val) && val > 0) ? val : null;
+          if (slot.noPv && !slot.orient) slot.orient = (document.getElementById("bosAutoOrientation").value || "1").trim();
+          if (!slot.noPv) slot.orient = "";
+        } else if (target.dataset.field === "orient") {
+          slot.orient = target.value.trim();
+        }
+        renderBos();
+      }
+    });
+
+    document.getElementById("btnCopyTsv").addEventListener("click", async () => {
+      const tsv = buildBosExportRows("\t");
+      try {
+        await navigator.clipboard.writeText(tsv);
+        showToast("Tabel BOS disalin (TSV) — siap paste ke Excel / AutoCAD.");
+      } catch {
+        showToast("Gagal menyalin otomatis. Gunakan tombol Export CSV.");
+      }
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const csv = buildBosExportRows(",");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(state.bosTitle || "connection_bos").toLowerCase().replace(/[^a-z0-9]+/g, "_")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File CSV berhasil diunduh.");
+    });
+
+    // Database Import / Delete Events
+    function handlePvImport(replace) {
+      const text = document.getElementById("pastePvInput").value;
+      const items = parsePvText(text);
+      const msgEl = document.getElementById("pvImportMsg");
+      if (!items.length) {
+        msgEl.textContent = "Tidak ada baris PV valid yang terbaca.";
+        return;
+      }
+      state.pvDb = replace ? items : [...state.pvDb, ...items];
+      state.selectedPvIdx = replace ? 0 : state.pvDb.length - items.length;
+      document.getElementById("pastePvInput").value = "";
+      msgEl.textContent = `Berhasil memuat ${items.length} modul PV.`;
+      renderAll();
+      showToast(`${items.length} modul PV berhasil di-import.`);
+    }
+
+    function handleInvImport(replace) {
+      const text = document.getElementById("pasteInvInput").value;
+      const items = parseInvText(text);
+      const msgEl = document.getElementById("invImportMsg");
+      if (!items.length) {
+        msgEl.textContent = "Tidak ada baris Inverter valid yang terbaca.";
+        return;
+      }
+      state.invDb = replace ? items : [...state.invDb, ...items];
+      state.selectedInvIdx = replace ? 0 : state.invDb.length - items.length;
+      document.getElementById("pasteInvInput").value = "";
+      msgEl.textContent = `Berhasil memuat ${items.length} inverter.`;
+      renderAll();
+      showToast(`${items.length} inverter berhasil di-import.`);
+    }
+
+    document.getElementById("btnImportPvAppend").addEventListener("click", () => handlePvImport(false));
+    document.getElementById("btnImportPvReplace").addEventListener("click", () => handlePvImport(true));
+    document.getElementById("btnImportInvAppend").addEventListener("click", () => handleInvImport(false));
+    document.getElementById("btnImportInvReplace").addEventListener("click", () => handleInvImport(true));
+
+    document.getElementById("fileImportPv").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      file.text().then(t => {
+        document.getElementById("pastePvInput").value = t;
+        handlePvImport(false);
+        e.target.value = "";
+      });
+    });
+
+    document.getElementById("fileImportInv").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      file.text().then(t => {
+        document.getElementById("pasteInvInput").value = t;
+        handleInvImport(false);
+        e.target.value = "";
+      });
+    });
+
+    document.getElementById("pvDbTableBody").addEventListener("click", e => {
+      const idx = e.target.dataset.delPv;
+      if (idx === undefined) return;
+      if (state.pvDb.length <= 1) { showToast("Minimal harus ada 1 modul PV."); return; }
+      state.pvDb.splice(parseInt(idx, 10), 1);
+      state.selectedPvIdx = Math.min(state.selectedPvIdx, state.pvDb.length - 1);
+      renderAll();
+    });
+
+    document.getElementById("invDbTableBody").addEventListener("click", e => {
+      const idx = e.target.dataset.delInv;
+      if (idx === undefined) return;
+      if (state.invDb.length <= 1) { showToast("Minimal harus ada 1 inverter."); return; }
+      state.invDb.splice(parseInt(idx, 10), 1);
+      state.selectedInvIdx = Math.min(state.selectedInvIdx, state.invDb.length - 1);
+      state.bosInverters.forEach(c => { c.invIdx = Math.min(c.invIdx, state.invDb.length - 1); });
+      renderAll();
+    });
+
+    document.getElementById("btnResetDb").addEventListener("click", () => {
+      state.pvDb = structuredClone(DEFAULT_PV_DB);
+      state.invDb = structuredClone(DEFAULT_INV_DB);
+      state.selectedPvIdx = 0;
+      state.selectedInvIdx = 0;
+      loadDemoBos1();
+      showToast("Database di-reset ke data contoh.");
+    });
+
+    // =========================================================================
+    // Theme switcher (auto prefers-color-scheme + manual toggle)
+    (function initTheme() {
+      const btn = document.getElementById("btnToggleTheme");
+      const saved = localStorage.getItem("pv_calc_theme");
+      const preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const apply = (dark) => {
+        document.documentElement.classList.toggle("dark", dark);
+        if (btn) btn.textContent = dark ? "☀️ Light" : "🌙 Dark";
+      };
+      apply(saved ? saved === "dark" : preferDark);
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const nextDark = !document.documentElement.classList.contains("dark");
+          localStorage.setItem("pv_calc_theme", nextDark ? "dark" : "light");
+          apply(nextDark);
+        });
+      }
+    })();
+
+    // 9. INITIALIZE
+    // =========================================================================
+    loadDemoBos1();
+  </script>
+</body>
+</html>
